@@ -5,7 +5,7 @@ Equipo: Camila Urrutia, Matías Pozo y José Castro.
 
 ## Cómo ejecutarlo
 
-Necesitas Python 3.10 o superior.
+instalar Python 3.10 o superior.
 
 ```
 pip install -r requirements.txt
