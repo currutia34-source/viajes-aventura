@@ -287,7 +287,7 @@ class PaqueteTuristico:
         self.nombre = v.texto(self.nombre, "El nombre del paquete")
         v.rango_fechas(self.fecha_inicio, self.fecha_termino, hoy)
         self._cupos_disponibles = v.entero(
-            self._cupos_disponibles, "Los cupos", maximo=v.CUPOS_MAXIMOS)
+            self._cupos_disponibles, "La cantidad de cupos", maximo=v.CUPOS_MAXIMOS)
         codigos = [d.codigo for d in self._destinos]
         if len(codigos) != len(set(codigos)):
             raise ErrorValidacion("No puedes elegir el mismo destino dos veces.")

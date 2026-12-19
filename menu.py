@@ -238,7 +238,7 @@ class Menu:
         texto = self._pedir(f"{mensaje} (DD-MM-AAAA)")
         if not texto and not obligatoria:
             return None
-        return v.fecha(texto, mensaje)
+        return v.fecha(texto, "La " + mensaje[:1].lower() + mensaje[1:])
 
     def _crear_paquete(self):
         if not self._mostrar_destinos():

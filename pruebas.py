@@ -80,7 +80,7 @@ class PruebasCuentasYSeguridad(BaseDePrueba):
         self.assertIsNotNone(cliente.id)
 
     def test_hu10_campo_vacio(self):
-        with self.assertRaisesRegex(ErrorValidacion, "obligatorio"):
+        with self.assertRaisesRegex(ErrorValidacion, "Falta completar"):
             self.auth.registrar("", "7654321-6", "pedro@correo.cl", CLAVE)
 
     def test_hu10_rut_con_digito_verificador_incorrecto(self):

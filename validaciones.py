@@ -17,14 +17,19 @@ PASAJEROS_MAXIMOS = 100
 CODIGO_MAXIMO = 999_999_999
 
 
+def _minuscula(campo):
+    """'El nombre' -> 'el nombre', para usarlo dentro de una frase."""
+    return campo[:1].lower() + campo[1:]
+
+
 def texto(valor, campo, minimo=2, maximo=100):
     """Texto obligatorio, sin espacios al inicio o al final."""
     valor = (valor or "").strip()
     if not valor:
-        raise ErrorValidacion(f"{campo} es obligatorio.")
+        raise ErrorValidacion(f"Falta completar {_minuscula(campo)}.")
     if not minimo <= len(valor) <= maximo:
-        raise ErrorValidacion(
-            f"{campo} debe tener entre {minimo} y {maximo} caracteres.")
+        raise ErrorValidacion(f"El largo de {_minuscula(campo)} debe estar entre "
+                              f"{minimo} y {maximo} caracteres.")
     return valor
 
 
@@ -32,7 +37,7 @@ def correo(valor):
     """Formato nombre@dominio.ext. Se guarda en minúsculas."""
     valor = (valor or "").strip().lower()
     if not valor:
-        raise ErrorValidacion("El correo es obligatorio.")
+        raise ErrorValidacion("Falta completar el correo.")
     if len(valor) > 120 or not re.fullmatch(
             r"[\w.+-]+@[\w-]+(\.[\w-]+)+", valor):
         raise ErrorValidacion(
@@ -44,7 +49,7 @@ def rut(valor):
     """RUT chileno con dígito verificador (módulo 11). Devuelve 12345678-5."""
     limpio = (valor or "").replace(".", "").replace("-", "").strip().upper()
     if not limpio:
-        raise ErrorValidacion("El RUT es obligatorio.")
+        raise ErrorValidacion("Falta completar el RUT.")
     if not re.fullmatch(r"\d{7,8}[0-9K]", limpio):
         raise ErrorValidacion("El RUT debe escribirse como 12345678-5.")
     cuerpo, dv = limpio[:-1], limpio[-1]
@@ -84,7 +89,7 @@ def entero(valor, campo, minimo=1, maximo=CODIGO_MAXIMO):
     texto_numero = str(valor if valor is not None else "").strip()
     texto_numero = texto_numero.replace(".", "").replace("$", "")
     if not texto_numero:
-        raise ErrorValidacion(f"{campo} es obligatorio.")
+        raise ErrorValidacion(f"Falta completar {_minuscula(campo)}.")
     try:
         numero = int(texto_numero)
     except ValueError:
@@ -127,5 +132,5 @@ def lista_codigos(valor, campo="Los códigos de los destinos"):
     """Convierte '1, 3,4' en [1, 3, 4]. No elimina repetidos: eso lo revisa el modelo."""
     partes = [p.strip() for p in (valor or "").split(",") if p.strip()]
     if not partes:
-        raise ErrorValidacion(f"{campo} son obligatorios.")
+        raise ErrorValidacion(f"Falta completar {_minuscula(campo)}.")
     return [codigo(p, "Cada código de destino") for p in partes]
