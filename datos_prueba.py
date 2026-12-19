@@ -1,53 +1,70 @@
-"""Carga datos de ejemplo para la demo y las pruebas (VA-21).
+"""Carga datos de ejemplo para la demostración (VA-21).
 
-Ejecutar una sola vez:  python datos_prueba.py
-Las contraseñas se leen del archivo .env; no quedan escritas en el código.
+Ejecutar una sola vez, después de copiar .env.example como .env:
+    python datos_prueba.py
+
+Usa las mismas clases que el programa, así que los datos pasan por las mismas
+validaciones. Las contraseñas se leen del .env: no quedan escritas en el código.
 """
 import os
+import sys
 from datetime import date, timedelta
 
-from conexion import Conexion
-from modelos import Administrador
-from operaciones import Destinos, Paquetes
-from seguridad import Autenticacion
+from autenticacion import Autenticacion
+from base_datos import BaseDatos
+from errores import ErrorViajesAventura
+from gestion_viajes import GestionViajes
+from modelos import Destino, PaqueteTuristico
 
 
 def cargar():
-    conexion = Conexion()
-    conexion.crear_tablas()
-    with conexion.abrir() as bd:
-        if bd.execute("SELECT COUNT(*) FROM usuario").fetchone()[0]:
-            print("La base ya tiene datos; no se cargó nada.")
-            return
+    base = BaseDatos()
+    for aviso in base.avisos:
+        print(f"[AVISO] {aviso}")
+    base.inicializar()
+    auth = Autenticacion(base)
+    aviso = auth.asegurar_administrador()
+    if aviso:
+        print(f"[ERROR] {aviso}")
+        return 1
+    if base.listar_destinos():
+        print("La base ya tiene datos de ejemplo; no se cargó nada.")
+        return 0
+    clave_demo = os.getenv("CLAVE_CLIENTES_DEMO", "")
+    if not clave_demo:
+        print("[ERROR] Falta CLAVE_CLIENTES_DEMO en el archivo .env (copia .env.example).")
+        return 1
 
-    auth = Autenticacion(conexion)
-    admin_correo = os.getenv("ADMIN_CORREO", "admin@viajesaventura.cl")
-    admin_clave = os.getenv("ADMIN_CLAVE")
-    clave_demo = os.getenv("CLAVE_CLIENTES_DEMO")
-    if not admin_clave or not clave_demo:
-        print("Falta ADMIN_CLAVE o CLAVE_CLIENTES_DEMO en el archivo .env (copia .env.example).")
-        return
-
-    # La cuenta de administrador solo se crea aquí; nadie puede registrarse como admin.
-    id_admin = auth.registrar("Administrador", "11111111-1", admin_correo, admin_clave, rol="administrador")
     auth.registrar("Ana Pérez", "12345678-5", "ana@correo.cl", clave_demo)
     auth.registrar("Luis Soto", "9876543-3", "luis@correo.cl", clave_demo)
 
-    admin = Administrador(id_admin, "Administrador", "11111111-1", admin_correo, "administrador")
-    destinos = Destinos(conexion)
-    d1 = destinos.registrar(admin, "Torres del Paine", "Parque nacional en la Patagonia", "Trekking, kayak", 250000)
-    d2 = destinos.registrar(admin, "San Pedro de Atacama", "Desierto y salares del norte", "Géiseres, sandboarding", 180000)
-    d3 = destinos.registrar(admin, "Pucón", "Lagos y volcanes del sur", "Rafting, termas", 120000)
-
+    gestion = GestionViajes(base, auth)
+    auth.iniciar_sesion(base.configuracion["admin_correo"], base.configuracion["admin_clave"])
+    d1 = gestion.registrar_destino(Destino(
+        None, "Torres del Paine", "Parque nacional en la Patagonia", "Trekking, kayak", 250000))
+    d2 = gestion.registrar_destino(Destino(
+        None, "San Pedro de Atacama", "Desierto y salares del norte",
+        "Géiseres, sandboarding", 180000))
+    d3 = gestion.registrar_destino(Destino(None, "Pucón", "Lagos y volcanes del sur",
+                                           "Rafting, termas", 120000))
+    d4 = gestion.registrar_destino(Destino(None, "Valle del Elqui", "Valle y observatorios",
+                                           "Astroturismo, cabalgatas", 90000))
     hoy = date.today()
-    fmt = lambda d: d.strftime("%d-%m-%Y")
-    paquetes = Paquetes(conexion, destinos)
-    paquetes.crear(admin, "Sur extremo", [d1, d3], fmt(hoy + timedelta(days=30)), fmt(hoy + timedelta(days=37)), 10)
-    paquetes.crear(admin, "Norte grande", [d2], fmt(hoy + timedelta(days=45)), fmt(hoy + timedelta(days=50)), 4)
+    gestion.crear_paquete(PaqueteTuristico(None, "Sur extremo", hoy + timedelta(days=30),
+                                           hoy + timedelta(days=37), 10, [d1.codigo, d3.codigo]))
+    gestion.crear_paquete(PaqueteTuristico(None, "Norte grande", hoy + timedelta(days=45),
+                                           hoy + timedelta(days=50), 4, [d2.codigo, d4.codigo]))
+    auth.cerrar_sesion()
 
-    print("Datos de prueba cargados: 1 administrador, 2 clientes, 3 destinos y 2 paquetes.")
-    print(f"Administrador: {admin_correo}  |  Clientes: ana@correo.cl y luis@correo.cl")
+    print("Datos de ejemplo cargados: 1 administrador, 2 clientes, 4 destinos y 2 paquetes.")
+    print(f"Administrador: {base.configuracion['admin_correo']}  |  "
+          "Clientes: ana@correo.cl y luis@correo.cl")
+    return 0
 
 
 if __name__ == "__main__":
-    cargar()
+    try:
+        sys.exit(cargar())
+    except ErrorViajesAventura as error:
+        print(f"[ERROR] {error}")
+        sys.exit(1)

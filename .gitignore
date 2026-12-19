@@ -1,5 +1,7 @@
 .env
 *.db
+*.db-journal
+errores.log
 __pycache__/
 venv/
 .venv/
